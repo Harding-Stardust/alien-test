@@ -1,0 +1,5 @@
+;;; hello.aln: smallest console program for the Windows target
+
+;; Print one line and exit with code 0.
+(def xa-cli-main () -> i64 !io
+  (progn (print "Hello from Alien on Windows") 0))

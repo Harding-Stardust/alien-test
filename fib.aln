@@ -1,0 +1,9 @@
+;;; fib.aln: recursive Fibonacci, same algorithm as fib.c
+
+;; Naive recursion on purpose, it measures function calls and integer math.
+(def fib ((n i64)) -> i64
+  (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2)))))
+
+;; Print fib(42), which is 267914296.
+(def xa-cli-main () -> i64 !io
+  (progn (print (str (fib 42))) 0))

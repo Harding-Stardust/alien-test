@@ -1,0 +1,2 @@
+# Keep Linux line endings, bash cannot run scripts with CRLF
+* text=auto eol=lf

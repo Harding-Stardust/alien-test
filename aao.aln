@@ -1,0 +1,9 @@
+;;; aao.aln: check how non-ASCII file names behave on the Windows target
+
+;; Write an ASCII-named and a UTF-8-named file, then read the second one back.
+(def xa-cli-main () -> i64 (!io !fs !fs-ro)
+  (progn
+    (write-file "ascii.txt" "plain")
+    (write-file "åäö.txt" "utf8 name")
+    (print (read-file "åäö.txt"))
+    0))
