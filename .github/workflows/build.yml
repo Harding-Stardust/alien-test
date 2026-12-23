@@ -1,0 +1,38 @@
+name: Alien test
+
+# Only runs when you press "Run workflow" on the Actions tab
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Bootstrap Alien and build the .exe files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build everything
+        run: bash run.sh
+      - name: Save the result
+        if: always()   # Keep whatever was built, even if a later step failed
+        uses: actions/upload-artifact@v4
+        with:
+          name: out
+          path: out/
+
+  windows:
+    name: Run the .exe files on Windows
+    needs: linux
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: out
+          path: out
+      - name: Run tests
+        shell: pwsh
+        run: ./test_windows.ps1
