@@ -9,6 +9,7 @@ G_WORK="$HOME/alien-work"
 G_SRC="$G_WORK/alien"
 G_OUT="$G_HERE/out"
 G_TARGET="x86-64-pc-windows-msvc"
+G_COMMIT="ac941e0beb3a5c05811882bd43f104930b72bff6"     # Alien changes hourly, this commit passed their own cold bootstrap job
 
 log() { echo "[$(date +%T)] $*"; }
 
@@ -16,13 +17,15 @@ install_packages() {
     if command -v x86_64-w64-mingw32-gcc >/dev/null && command -v gcc >/dev/null && command -v make >/dev/null; then return; fi
     log "Installing gcc, make and MinGW"
     sudo apt-get update -qq
-    sudo apt-get install -y -qq git make gcc libc6-dev mingw-w64
+    sudo apt-get install -y -qq --no-install-recommends git make gcc libc6-dev gcc-mingw-w64-x86-64-win32
 }
 
 fetch_source() {
-    if [ -d "$G_SRC/.git" ]; then return; fi
-    log "Cloning Alien"
-    git clone --quiet --depth 1 https://github.com/alienlang/alien "$G_SRC"
+    if [ "$(git -C "$G_SRC" rev-parse HEAD 2>/dev/null)" = "$G_COMMIT" ]; then return; fi
+    log "Fetching Alien $G_COMMIT"
+    git init --quiet "$G_SRC"
+    git -C "$G_SRC" fetch --quiet --depth 1 https://github.com/alienlang/alien "$G_COMMIT"
+    git -C "$G_SRC" checkout --quiet --detach FETCH_HEAD
 }
 
 # Run a command and print a status line every minute, so a silent build does not look dead or idle
@@ -46,8 +49,9 @@ build_alien() {
     mkdir -p build
     if [ ! -x build/alien-compiler ]; then
         log "Bootstrapping the compiler (the slow step, only needed once)"
+        make build/xa_compiler_all.aln     # Joins all compiler modules into one file
         gcc -O3 -std=c11 -o "$G_WORK/stage0_vm" tools/bootstrap/stage0_vm.c -lm
-        run_with_heartbeat "$G_WORK/stage0_vm" --bootstrap src/xa_compiler_all.aln build/alien-compiler
+        run_with_heartbeat "$G_WORK/stage0_vm" --bootstrap build/xa_compiler_all.aln build/alien-compiler
     fi
     if [ ! -x build/alien ]; then
         log "Building the alien command line tool"
